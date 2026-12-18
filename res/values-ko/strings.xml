@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="explore">음악 탐색</string>
+    <string name="subtitle">Rate Your Music에서 음악을 찾아보세요</string>
+    <string name="search_title">음악 검색</string>
+    <string name="search_hint">아티스트, 앨범, 곡 이름</string>
+    <string name="search">검색</string>
+    <string name="empty_search">검색어를 입력해 주세요.</string>
+    <string name="browse">RYM 둘러보기</string>
+    <string name="charts">차트</string>
+    <string name="charts_detail">인기 앨범과 곡</string>
+    <string name="genres">장르</string>
+    <string name="genres_detail">장르별 음악 탐색</string>
+    <string name="new_music">새 음악</string>
+    <string name="new_music_detail">최근 발매작</string>
+    <string name="lists">리스트</string>
+    <string name="lists_detail">커뮤니티 추천</string>
+    <string name="website_home">RYM 웹사이트 열기</string>
+    <string name="unofficial">Rate Your Music 비공식 앱</string>
+    <string name="app_home">앱 홈</string>
+    <string name="back">뒤로</string>
+    <string name="reading">읽기</string>
+    <string name="reading_settings">읽기 설정</string>
+    <string name="page_tools">페이지 도구</string>
+    <string name="more">더보기</string>
+    <string name="reload">페이지 새로고침</string>
+    <string name="browser">브라우저에서 열기</string>
+    <string name="browser_mode">브라우저 탭 사용</string>
+    <string name="browser_mode_help">앱 홈에서 페이지를 브라우저 탭으로 엽니다. 글자 크기는 브라우저의 설정을 따릅니다.</string>
+    <string name="no_browser">이 링크를 열 수 있는 앱이 없습니다.</string>
+    <string name="web_content">Rate Your Music 웹사이트</string>
+    <string name="loading">Rate Your Music을 불러오는 중</string>
+    <string name="connection_issue">페이지를 불러오지 못했습니다. 다시 시도하거나 브라우저에서 열어 주세요.</string>
+    <string name="site_issue">사이트 접속 확인이 끝나지 않으면 이 페이지를 브라우저에서 열어 주세요.</string>
+    <string name="slow_page">페이지를 불러오는 중입니다. 다시 시도하거나 브라우저에서 열 수 있습니다.</string>
+    <string name="http_error">Rate Your Music에서 %1$d 오류를 반환했습니다.</string>
+    <string name="retry">다시 시도</string>
+    <string name="page_text_size">웹 글자 크기</string>
+    <string name="page_text_size_value">웹 글자 크기, %1$s</string>
+    <string name="system_size">기기 설정 따르기</string>
+    <string name="underline_links">웹 링크에 밑줄 표시</string>
+    <string name="done">완료</string>
+</resources>

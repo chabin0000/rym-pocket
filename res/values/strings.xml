@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RYM Pocket</string>
+    <string name="explore">Explore</string>
+    <string name="subtitle">Find music on Rate Your Music</string>
+    <string name="search_title">Search music</string>
+    <string name="search_hint">Artist, album or song</string>
+    <string name="search">Search</string>
+    <string name="empty_search">Enter something to search for.</string>
+    <string name="browse">Browse RYM</string>
+    <string name="charts">Charts</string>
+    <string name="charts_detail">Top albums and songs</string>
+    <string name="genres">Genres</string>
+    <string name="genres_detail">Explore by style</string>
+    <string name="new_music">New music</string>
+    <string name="new_music_detail">Recent releases</string>
+    <string name="lists">Lists</string>
+    <string name="lists_detail">Community picks</string>
+    <string name="website_home">Open RYM website</string>
+    <string name="unofficial">Unofficial app for Rate Your Music</string>
+    <string name="app_home">App home</string>
+    <string name="back">Back</string>
+    <string name="reading">Reading</string>
+    <string name="reading_settings">Reading settings</string>
+    <string name="page_tools">Page tools</string>
+    <string name="more">More</string>
+    <string name="reload">Reload page</string>
+    <string name="browser">Open in browser</string>
+    <string name="browser_mode">Use browser tabs</string>
+    <string name="browser_mode_help">Open pages directly in your browser and use its reading settings. This applies to pages opened from the app home.</string>
+    <string name="no_browser">No app could open this link.</string>
+    <string name="web_content">Rate Your Music website</string>
+    <string name="loading">Loading Rate Your Music</string>
+    <string name="connection_issue">The page could not load. Retry or open it in your browser.</string>
+    <string name="site_issue">If the site check does not finish, open this page in your browser.</string>
+    <string name="slow_page">Still loading. You can retry or open this page in your browser.</string>
+    <string name="http_error">Rate Your Music returned error %1$d.</string>
+    <string name="retry">Retry</string>
+    <string name="page_text_size">Web text size</string>
+    <string name="page_text_size_value">Web text size, %1$s</string>
+    <string name="system_size">Follow device settings</string>
+    <string name="underline_links">Underline web links</string>
+    <string name="done">Done</string>
+</resources>
