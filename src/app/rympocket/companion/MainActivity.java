@@ -14,14 +14,9 @@ import android.graphics.drawable.StateListDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.text.InputType;
 import android.view.Gravity;
-import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowInsets;
-import android.view.accessibility.AccessibilityNodeInfo;
-import android.view.inputmethod.EditorInfo;
-import android.view.inputmethod.InputMethodManager;
 import android.webkit.CookieManager;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
@@ -32,9 +27,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
@@ -43,11 +36,13 @@ import android.widget.TextView;
 import android.widget.Toast;
 import android.window.OnBackInvokedDispatcher;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.text.NumberFormat;
+import java.util.Locale;
 
 public final class MainActivity extends Activity {
     private static final String HOST = "rateyourmusic.com";
@@ -66,8 +61,6 @@ public final class MainActivity extends Activity {
     private SharedPreferences settings;
     private String readingScript = "";
     private FrameLayout root;
-    private View homeScreen;
-    private EditText searchField;
     private LinearLayout webScreen;
     private FrameLayout webContainer;
     private LinearLayout issuePanel;
@@ -75,15 +68,14 @@ public final class MainActivity extends Activity {
     private ProgressBar progress;
     private WebView web;
     private Uri currentPage = HOME;
-    private boolean showingWeb;
     private boolean pageHasHttpError;
     private boolean slowPagePending;
     private final Runnable slowPageNotice = () -> {
         slowPagePending = false;
         WebView active = web;
-        if (!showingWeb || active == null || pageHasHttpError) return;
+        if (active == null || pageHasHttpError) return;
         active.evaluateJavascript("Boolean(document.getElementById('page_body'))", result -> {
-            if (active == web && showingWeb && !pageHasHttpError && !"true".equals(result)) {
+            if (active == web && !pageHasHttpError && !"true".equals(result)) {
                 displayIssue(getText(R.string.slow_page));
             }
         });
@@ -99,16 +91,13 @@ public final class MainActivity extends Activity {
         setContentView(root);
         if (Build.VERSION.SDK_INT >= 30) configureInsets();
 
-        homeScreen = makeHome();
-        root.addView(homeScreen, new FrameLayout.LayoutParams(MATCH, MATCH));
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::navigateBack);
         }
-        if (state != null) {
-            searchField.setText(state.getString("query", ""));
-            restorePage(state);
-        }
+        ensureWeb();
+        if (state == null) web.loadUrl(HOME.toString());
+        else restorePage(state);
     }
 
     private void configureInsets() {
@@ -121,159 +110,16 @@ public final class MainActivity extends Activity {
         });
     }
 
-    private View makeHome() {
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.setClipToPadding(false);
-        scroll.setFocusableInTouchMode(true);
-        scroll.setVerticalScrollBarEnabled(false);
-        if (Build.VERSION.SDK_INT >= 28) scroll.setAccessibilityPaneTitle(getText(R.string.app_name));
-
-        LinearLayout content = column();
-        content.setPadding(dp(20), dp(18), dp(20), dp(26));
-        FrameLayout widthLimit = new FrameLayout(this);
-        int screenWidth = getResources().getConfiguration().screenWidthDp;
-        int contentWidth = screenWidth > 580 ? dp(580) : MATCH;
-        widthLimit.addView(content, new FrameLayout.LayoutParams(contentWidth, WRAP,
-                Gravity.TOP | Gravity.CENTER_HORIZONTAL));
-        scroll.addView(widthLimit, new ScrollView.LayoutParams(MATCH, WRAP));
-
-        LinearLayout brand = row();
-        ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.ic_record);
-        logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        brand.addView(logo, new LinearLayout.LayoutParams(dp(32), dp(32)));
-        TextView name = label(getText(R.string.app_name), 17, TEXT, true);
-        LinearLayout.LayoutParams nameSpace = new LinearLayout.LayoutParams(0, WRAP, 1);
-        nameSpace.setMarginStart(dp(10));
-        brand.addView(name, nameSpace);
-        brand.addView(button(R.string.reading, false, this::showReading),
-                new LinearLayout.LayoutParams(WRAP, WRAP));
-        content.addView(brand, new LinearLayout.LayoutParams(MATCH, WRAP));
-
-        TextView heading = label(getText(R.string.explore), 37, TEXT, true);
-        heading.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        markHeading(heading);
-        add(content, heading, 24);
-        add(content, label(getText(R.string.subtitle), 15, MUTED, false), 4);
-        add(content, makeSearch(), 22);
-
-        TextView browse = label(getText(R.string.browse), 19, TEXT, true);
-        markHeading(browse);
-        add(content, browse, 25);
-        View charts = tile(R.string.charts, R.string.charts_detail, "/charts/");
-        View genres = tile(R.string.genres, R.string.genres_detail, "/genres/");
-        View newMusic = tile(R.string.new_music, R.string.new_music_detail, "/new-music/");
-        View lists = tile(R.string.lists, R.string.lists_detail, "/lists/");
-        if (screenWidth >= 350 && getResources().getConfiguration().fontScale <= 1.25f) {
-            add(content, tileRow(charts, genres), 9);
-            add(content, tileRow(newMusic, lists), 8);
-        } else {
-            for (View tile : new View[]{charts, genres, newMusic, lists}) add(content, tile, 8);
-        }
-        add(content, button(R.string.website_home, false, () -> open(HOME)), 15);
-        TextView note = label(getText(R.string.unofficial), 13, MUTED, false);
-        note.setGravity(Gravity.CENTER);
-        add(content, note, 13);
-        return scroll;
-    }
-
-    private View makeSearch() {
-        LinearLayout card = column();
-        card.setPadding(dp(13), dp(11), dp(13), dp(13));
-        card.setBackground(shape(PANEL, LINE, 17));
-
-        searchField = new EditText(this);
-        searchField.setId(View.generateViewId());
-        TextView title = label(getText(R.string.search_title), 15, MINT, true);
-        title.setLabelFor(searchField.getId());
-        add(card, title, 0);
-        searchField.setSingleLine(true);
-        searchField.setMinHeight(dp(52));
-        searchField.setTextSize(16);
-        searchField.setTextColor(TEXT);
-        searchField.setHintTextColor(MUTED);
-        searchField.setHint(R.string.search_hint);
-        searchField.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(256)});
-        searchField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        searchField.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        searchField.setPaddingRelative(dp(12), dp(8), dp(12), dp(8));
-        StateListDrawable inputBackground = new StateListDrawable();
-        inputBackground.addState(new int[]{android.R.attr.state_focused}, shape(BASE, MINT, 11));
-        inputBackground.addState(new int[0], shape(BASE, LINE, 11));
-        searchField.setBackground(inputBackground);
-        searchField.setOnEditorActionListener((view, action, key) -> {
-            if (action == EditorInfo.IME_ACTION_SEARCH || (key != null
-                    && key.getKeyCode() == KeyEvent.KEYCODE_ENTER && key.getAction() == KeyEvent.ACTION_DOWN)) {
-                search();
-                return true;
-            }
-            return false;
-        });
-        add(card, searchField, 8);
-        add(card, button(R.string.search, true, this::search), 8);
-        return card;
-    }
-
-    private void search() {
-        String query = searchField.getText().toString().trim();
-        if (query.isEmpty()) {
-            searchField.setError(getText(R.string.empty_search));
-            searchField.requestFocus();
-            getSystemService(InputMethodManager.class).showSoftInput(searchField, InputMethodManager.SHOW_IMPLICIT);
-            return;
-        }
-        getSystemService(InputMethodManager.class).hideSoftInputFromWindow(searchField.getWindowToken(), 0);
-        searchField.clearFocus();
-        open(HOME.buildUpon().path("/search").appendQueryParameter("searchterm", query).build());
-    }
-
-    private View tile(int titleId, int detailId, String path) {
-        LinearLayout card = column();
-        card.setMinimumHeight(dp(75));
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(dp(14), dp(10), dp(14), dp(10));
-        card.setBackground(controlBackground(PANEL, LINE, 14));
-        card.setFocusable(true);
-        card.setOnClickListener(view -> open(HOME.buildUpon().encodedPath(path).build()));
-        card.setContentDescription(getString(titleId) + ", " + getString(detailId));
-        card.setAccessibilityDelegate(new View.AccessibilityDelegate() {
-            @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
-                super.onInitializeAccessibilityNodeInfo(host, info);
-                info.setClassName(Button.class.getName());
-            }
-        });
-        TextView title = label(getText(titleId), 17, TEXT, true);
-        TextView detail = label(getText(detailId), 13, MUTED, false);
-        title.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        detail.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        add(card, title, 0);
-        add(card, detail, 2);
-        return card;
-    }
-
-    private View tileRow(View first, View second) {
-        LinearLayout tiles = row();
-        tiles.setGravity(Gravity.TOP);
-        LinearLayout.LayoutParams firstSlot = new LinearLayout.LayoutParams(0, MATCH, 1);
-        firstSlot.setMarginEnd(dp(8));
-        tiles.addView(first, firstSlot);
-        tiles.addView(second, new LinearLayout.LayoutParams(0, MATCH, 1));
-        return tiles;
-    }
-
     private void makeWebScreen() {
         webScreen = column();
-        webScreen.setVisibility(View.GONE);
         if (Build.VERSION.SDK_INT >= 28) webScreen.setAccessibilityPaneTitle(getText(R.string.web_content));
         LinearLayout toolbar = row();
         toolbar.setPadding(dp(8), dp(3), dp(8), dp(3));
         toolbar.setBackgroundColor(PANEL);
         Button back = button(R.string.back, false, this::navigateBack);
-        Button home = button(R.string.app_home, false, this::showHome);
         Button read = button(R.string.reading, false, this::showReading);
         Button more = button(R.string.more, false, this::showPageTools);
-        for (Button button : new Button[]{back, home, read, more}) {
+        for (Button button : new Button[]{back, read, more}) {
             button.setPadding(dp(3), dp(8), dp(3), dp(8));
             button.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE);
             LinearLayout.LayoutParams slot = new LinearLayout.LayoutParams(0, WRAP, 1);
@@ -342,32 +188,10 @@ public final class MainActivity extends Activity {
         webContainer.addView(web, new FrameLayout.LayoutParams(MATCH, MATCH));
     }
 
-    private void open(Uri uri) {
-        if (settings.getBoolean("browser_mode", false) && openBrowser(uri, true)) return;
-        ensureWeb();
-        currentPage = uri;
-        showWeb();
-        web.loadUrl(uri.toString());
-    }
-
-    private void showWeb() {
-        showingWeb = true;
-        homeScreen.setVisibility(View.GONE);
-        webScreen.setVisibility(View.VISIBLE);
-    }
-
-    private void showHome() {
-        showingWeb = false;
-        webScreen.setVisibility(View.GONE);
-        homeScreen.setVisibility(View.VISIBLE);
-    }
-
     private void navigateBack() {
-        if (!showingWeb) finish();
-        else if (web != null && web.canGoBack()) web.goBack();
-        else showHome();
+        if (web != null && web.canGoBack()) web.goBack();
+        else finish();
     }
-
     @Override @SuppressWarnings("deprecation") public void onBackPressed() { navigateBack(); }
 
     private void showPageTools() {
@@ -413,7 +237,29 @@ public final class MainActivity extends Activity {
         issuePanel.setVisibility(View.VISIBLE);
     }
 
+    private static final String[] AD_HOSTS = {
+        "intergient.com", "doubleclick.net", "googlesyndication.com",
+        "googleadservices.com", "adthrive.com", "raptive.com", "pubmatic.com",
+        "rubiconproject.com", "openx.net", "adnxs.com", "criteo.com", "criteo.net",
+        "amazon-adsystem.com", "adsrvr.org", "33across.com", "indexww.com"
+    };
+
     private class RymClient extends WebViewClient {
+        @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            if (request.isForMainFrame()) return null;
+            String host = request.getUrl().getHost();
+            if (host == null) return null;
+            host = host.toLowerCase(Locale.ROOT);
+            if (host.endsWith(".")) host = host.substring(0, host.length() - 1);
+            for (String adHost : AD_HOSTS) {
+                if (host.equals(adHost) || host.endsWith("." + adHost)) {
+                    return new WebResourceResponse("text/plain", "UTF-8",
+                            new ByteArrayInputStream(new byte[0]));
+                }
+            }
+            return null;
+        }
+
         @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             if (!request.isForMainFrame()) return false;
             Uri uri = request.getUrl();
@@ -527,17 +373,6 @@ public final class MainActivity extends Activity {
         });
         add(body, underlines, 7);
 
-        Switch browserMode = new Switch(this);
-        browserMode.setText(R.string.browser_mode);
-        browserMode.setTextSize(16);
-        browserMode.setMinHeight(dp(52));
-        browserMode.setSwitchPadding(dp(10));
-        browserMode.setChecked(settings.getBoolean("browser_mode", false));
-        browserMode.setOnCheckedChangeListener((view, enabled) ->
-                settings.edit().putBoolean("browser_mode", enabled).apply());
-        add(body, browserMode, 1);
-        add(body, label(getText(R.string.browser_mode_help), 13, MUTED, false), 2);
-
         AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.reading_settings)
                 .setView(scroll).setPositiveButton(R.string.done, null).create();
         dialog.show();
@@ -596,21 +431,17 @@ public final class MainActivity extends Activity {
     }
 
     private void restorePage(Bundle state) {
-        if (!state.getBoolean("showing_web")) return;
         Uri saved = Uri.parse(state.getString("page", HOME.toString()));
         currentPage = isRym(saved) ? saved : HOME;
         ensureWeb();
-        showWeb();
         Bundle history = state.getBundle("web_history");
         if (history == null || web.restoreState(history) == null) web.loadUrl(currentPage.toString());
     }
 
     @Override protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        outState.putString("query", searchField.getText().toString());
-        outState.putBoolean("showing_web", showingWeb);
-        if (showingWeb) outState.putString("page", currentPage.toString());
-        if (showingWeb && web != null && !pageHasHttpError) {
+        outState.putString("page", currentPage.toString());
+        if (web != null && !pageHasHttpError) {
             Bundle history = new Bundle();
             web.saveState(history);
             android.os.Parcel parcel = android.os.Parcel.obtain();
@@ -672,10 +503,6 @@ public final class MainActivity extends Activity {
         label.setTextColor(color);
         if (bold) label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         return label;
-    }
-
-    private void markHeading(TextView label) {
-        if (Build.VERSION.SDK_INT >= 28) label.setAccessibilityHeading(true);
     }
 
     private Button button(int label, boolean primary, Runnable action) {

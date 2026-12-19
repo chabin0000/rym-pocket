@@ -16,7 +16,12 @@
         style.id = 'rym-pocket-reading';
         document.head.append(style);
     }
-    style.textContent = `:focus-visible {
+    style.textContent = `
+    ins.adsbygoogle, [id^="google_ads_iframe_"], [id^="div-gpt-ad-"],
+    .adthrive-ad, iframe[src*=".doubleclick.net/"] {
+        display: none !important;
+    }
+    :focus-visible {
         outline: 3px solid #0077cc !important;
         outline-offset: 2px !important;
         box-shadow: 0 0 0 5px #fff !important;
