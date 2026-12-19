@@ -1,12 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">RYM Pocket</string>
-    <string name="back">Back</string>
-    <string name="reading">Reading</string>
-    <string name="reading_settings">Reading settings</string>
-    <string name="page_tools">Page tools</string>
-    <string name="more">More</string>
-    <string name="reload">Reload page</string>
     <string name="browser">Open in browser</string>
     <string name="no_browser">No app could open this link.</string>
     <string name="web_content">Rate Your Music website</string>
@@ -16,9 +10,4 @@
     <string name="slow_page">Still loading. You can retry or open this page in your browser.</string>
     <string name="http_error">Rate Your Music returned error %1$d.</string>
     <string name="retry">Retry</string>
-    <string name="page_text_size">Web text size</string>
-    <string name="page_text_size_value">Web text size, %1$s</string>
-    <string name="system_size">Follow device settings</string>
-    <string name="underline_links">Underline web links</string>
-    <string name="done">Done</string>
 </resources>

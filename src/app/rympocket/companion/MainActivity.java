@@ -1,7 +1,6 @@
 package app.rympocket.companion;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -30,8 +29,6 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.ScrollView;
-import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.window.OnBackInvokedDispatcher;
@@ -41,7 +38,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.text.NumberFormat;
 import java.util.Locale;
 
 public final class MainActivity extends Activity {
@@ -56,7 +52,6 @@ public final class MainActivity extends Activity {
     private static final int INK = 0xff10251a;
     private static final int MATCH = LinearLayout.LayoutParams.MATCH_PARENT;
     private static final int WRAP = LinearLayout.LayoutParams.WRAP_CONTENT;
-    private static final int[] ZOOM_LEVELS = {0, 100, 125, 150, 175, 200};
 
     private SharedPreferences settings;
     private String readingScript = "";
@@ -113,22 +108,6 @@ public final class MainActivity extends Activity {
     private void makeWebScreen() {
         webScreen = column();
         if (Build.VERSION.SDK_INT >= 28) webScreen.setAccessibilityPaneTitle(getText(R.string.web_content));
-        LinearLayout toolbar = row();
-        toolbar.setPadding(dp(8), dp(3), dp(8), dp(3));
-        toolbar.setBackgroundColor(PANEL);
-        Button back = button(R.string.back, false, this::navigateBack);
-        Button read = button(R.string.reading, false, this::showReading);
-        Button more = button(R.string.more, false, this::showPageTools);
-        for (Button button : new Button[]{back, read, more}) {
-            button.setPadding(dp(3), dp(8), dp(3), dp(8));
-            button.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE);
-            LinearLayout.LayoutParams slot = new LinearLayout.LayoutParams(0, WRAP, 1);
-            slot.setMarginStart(dp(2));
-            slot.setMarginEnd(dp(2));
-            toolbar.addView(button, slot);
-        }
-        webScreen.addView(toolbar, new LinearLayout.LayoutParams(MATCH, WRAP));
-
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(100);
         progress.setProgressTintList(ColorStateList.valueOf(MINT));
@@ -193,15 +172,6 @@ public final class MainActivity extends Activity {
         else finish();
     }
     @Override @SuppressWarnings("deprecation") public void onBackPressed() { navigateBack(); }
-
-    private void showPageTools() {
-        new AlertDialog.Builder(this).setTitle(R.string.page_tools)
-                .setItems(new CharSequence[]{getText(R.string.reload), getText(R.string.browser)},
-                        (dialog, selection) -> {
-                            if (selection == 0) reloadPage();
-                            else openBrowser(currentPage, true);
-                        }).show();
-    }
 
     private void reloadPage() {
         ensureWeb();
@@ -350,64 +320,6 @@ public final class MainActivity extends Activity {
         return changed ? uri.buildUpon().encodedQuery(query.length() == 0 ? null : query.toString()).build() : uri;
     }
 
-    private void showReading() {
-        ScrollView scroll = new ScrollView(this);
-        LinearLayout body = column();
-        body.setPadding(dp(20), dp(8), dp(20), dp(14));
-        scroll.addView(body, new ScrollView.LayoutParams(MATCH, WRAP));
-        add(body, label(getText(R.string.page_text_size), 14, MUTED, false), 0);
-        Button size = styledButton(R.string.system_size, false);
-        showZoom(size, settings.getInt("zoom", 0));
-        size.setOnClickListener(view -> chooseZoom(size));
-        add(body, size, 5);
-
-        Switch underlines = new Switch(this);
-        underlines.setText(R.string.underline_links);
-        underlines.setTextSize(16);
-        underlines.setMinHeight(dp(52));
-        underlines.setSwitchPadding(dp(10));
-        underlines.setChecked(settings.getBoolean("underlines", true));
-        underlines.setOnCheckedChangeListener((view, enabled) -> {
-            settings.edit().putBoolean("underlines", enabled).apply();
-            applyReadingSettings();
-        });
-        add(body, underlines, 7);
-
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.reading_settings)
-                .setView(scroll).setPositiveButton(R.string.done, null).create();
-        dialog.show();
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setMinHeight(dp(48));
-    }
-
-    private void chooseZoom(Button size) {
-        String[] rows = new String[ZOOM_LEVELS.length];
-        int chosen = 0;
-        int current = settings.getInt("zoom", 0);
-        for (int i = 0; i < rows.length; i++) {
-            rows[i] = zoomName(ZOOM_LEVELS[i]);
-            if (ZOOM_LEVELS[i] == current) chosen = i;
-        }
-        new AlertDialog.Builder(this).setTitle(R.string.page_text_size)
-                .setSingleChoiceItems(rows, chosen, (dialog, index) -> {
-                    int zoom = ZOOM_LEVELS[index];
-                    settings.edit().putInt("zoom", zoom).apply();
-                    showZoom(size, zoom);
-                    applyReadingSettings();
-                    dialog.dismiss();
-                }).show();
-    }
-
-    private String zoomName(int zoom) {
-        return zoom == 0 ? getString(R.string.system_size)
-                : NumberFormat.getPercentInstance().format(zoom / 100.0);
-    }
-
-    private void showZoom(Button button, int zoom) {
-        String value = zoomName(zoom);
-        button.setText(value);
-        button.setContentDescription(getString(R.string.page_text_size_value, value));
-    }
-
     private void applyReadingSettings() {
         if (web == null) return;
         int zoom = settings.getInt("zoom", 0);
@@ -506,12 +418,6 @@ public final class MainActivity extends Activity {
     }
 
     private Button button(int label, boolean primary, Runnable action) {
-        Button button = styledButton(label, primary);
-        button.setOnClickListener(view -> action.run());
-        return button;
-    }
-
-    private Button styledButton(int label, boolean primary) {
         Button button = new Button(this);
         button.setText(label);
         button.setAllCaps(false);
@@ -525,6 +431,7 @@ public final class MainActivity extends Activity {
         button.setBackgroundTintList(null);
         button.setStateListAnimator(null);
         button.setBackground(controlBackground(primary ? MINT : PANEL, primary ? MINT : LINE, 11));
+        button.setOnClickListener(view -> action.run());
         return button;
     }
 

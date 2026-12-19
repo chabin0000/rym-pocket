@@ -1,11 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="back">뒤로</string>
-    <string name="reading">읽기</string>
-    <string name="reading_settings">읽기 설정</string>
-    <string name="page_tools">페이지 도구</string>
-    <string name="more">더보기</string>
-    <string name="reload">페이지 새로고침</string>
     <string name="browser">브라우저에서 열기</string>
     <string name="no_browser">이 링크를 열 수 있는 앱이 없습니다.</string>
     <string name="web_content">Rate Your Music 웹사이트</string>
@@ -15,9 +9,4 @@
     <string name="slow_page">페이지를 불러오는 중입니다. 다시 시도하거나 브라우저에서 열 수 있습니다.</string>
     <string name="http_error">Rate Your Music에서 %1$d 오류를 반환했습니다.</string>
     <string name="retry">다시 시도</string>
-    <string name="page_text_size">웹 글자 크기</string>
-    <string name="page_text_size_value">웹 글자 크기, %1$s</string>
-    <string name="system_size">기기 설정 따르기</string>
-    <string name="underline_links">웹 링크에 밑줄 표시</string>
-    <string name="done">완료</string>
 </resources>
